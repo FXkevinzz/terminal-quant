@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trading-quant"
+version = "0.1.0"
+description = "Macro-Quantitative Options Terminal for Index Day Trading (NQ, ES, SPX, QQQ)"
+authors = [{ name = "Quant Trading Team" }]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.2.0",
+    "pyyaml>=6.0.1",
+    "jinja2>=3.1.3",
+    "duckdb>=0.10.0",
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+    "scipy>=1.12.0",
+    "scikit-learn>=1.5.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.28.0",
+    "python-dotenv>=1.0.1",
+    "requests>=2.31.0",
+    "httpx>=0.27.0",
+    # httpx2 is required by the MCP SDK and used directly by the ATAS client.
+    "httpx2>=2.10.0",
+    "mcp>=2.3.0,<3.0.0",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["web", "data"]
+
+[tool.ruff.lint]
+# Correctness only (syntax errors, undefined names, unused/shadowed imports);
+# style rules can be enabled gradually without blocking CI.
+select = ["E9", "F63", "F7", "F82", "F401", "F811"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/fixtures/sample_briefing_context.py" = ["F401"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+exclude = ["data*", "config*", "docs*", "tests*", "scripts*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]

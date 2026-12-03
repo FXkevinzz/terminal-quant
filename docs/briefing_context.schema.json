@@ -1,0 +1,1368 @@
+{
+  "$defs": {
+    "AnalogGroup": {
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/AnalogTier"
+        },
+        "criteria": {
+          "title": "Criteria",
+          "type": "string"
+        },
+        "sample_size": {
+          "title": "Sample Size",
+          "type": "integer"
+        },
+        "effective_sample_size": {
+          "title": "Effective Sample Size",
+          "type": "integer"
+        },
+        "base_rate": {
+          "title": "Base Rate",
+          "type": "number"
+        },
+        "ci_low": {
+          "title": "Ci Low",
+          "type": "number"
+        },
+        "ci_high": {
+          "title": "Ci High",
+          "type": "number"
+        },
+        "horizon": {
+          "default": "1d",
+          "title": "Horizon",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tier",
+        "criteria",
+        "sample_size",
+        "effective_sample_size",
+        "base_rate",
+        "ci_low",
+        "ci_high"
+      ],
+      "title": "AnalogGroup",
+      "type": "object"
+    },
+    "AnalogTier": {
+      "enum": [
+        "long_history",
+        "gamma_conditional"
+      ],
+      "title": "AnalogTier",
+      "type": "string"
+    },
+    "BasisQuote": {
+      "properties": {
+        "future_symbol": {
+          "title": "Future Symbol",
+          "type": "string"
+        },
+        "index_symbol": {
+          "title": "Index Symbol",
+          "type": "string"
+        },
+        "basis_value": {
+          "title": "Basis Value",
+          "type": "number"
+        },
+        "is_anomalous": {
+          "default": false,
+          "title": "Is Anomalous",
+          "type": "boolean"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        }
+      },
+      "required": [
+        "future_symbol",
+        "index_symbol",
+        "basis_value"
+      ],
+      "title": "BasisQuote",
+      "type": "object"
+    },
+    "BiasFactor": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value"
+        },
+        "weight": {
+          "title": "Weight",
+          "type": "number"
+        },
+        "contribution": {
+          "title": "Contribution",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "weight",
+        "contribution"
+      ],
+      "title": "BiasFactor",
+      "type": "object"
+    },
+    "BiasLabel": {
+      "enum": [
+        "muy_alcista",
+        "alcista",
+        "neutral",
+        "bajista",
+        "muy_bajista"
+      ],
+      "title": "BiasLabel",
+      "type": "string"
+    },
+    "BiasMethod": {
+      "enum": [
+        "heuristic_v0",
+        "regression_calibrated",
+        "ml_champion"
+      ],
+      "title": "BiasMethod",
+      "type": "string"
+    },
+    "BiasSummary": {
+      "properties": {
+        "score": {
+          "maximum": 100,
+          "minimum": -100,
+          "title": "Score",
+          "type": "integer"
+        },
+        "label": {
+          "$ref": "#/$defs/BiasLabel"
+        },
+        "confidence": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "integer"
+        },
+        "method": {
+          "$ref": "#/$defs/BiasMethod",
+          "default": "heuristic_v0"
+        },
+        "brier_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Brier Score"
+        },
+        "factors": {
+          "items": {
+            "$ref": "#/$defs/BiasFactor"
+          },
+          "title": "Factors",
+          "type": "array"
+        },
+        "flags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "score",
+        "label",
+        "confidence"
+      ],
+      "title": "BiasSummary",
+      "type": "object"
+    },
+    "CorrelationRegime": {
+      "enum": [
+        "risk_on",
+        "risk_off_correlated",
+        "mixed"
+      ],
+      "title": "CorrelationRegime",
+      "type": "string"
+    },
+    "DataHealth": {
+      "properties": {
+        "overall": {
+          "$ref": "#/$defs/OverallHealthStatus"
+        },
+        "per_source": {
+          "items": {
+            "$ref": "#/$defs/SourceHealth"
+          },
+          "title": "Per Source",
+          "type": "array"
+        }
+      },
+      "required": [
+        "overall"
+      ],
+      "title": "DataHealth",
+      "type": "object"
+    },
+    "ExpectedMoveRange": {
+      "properties": {
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        }
+      },
+      "required": [
+        "low",
+        "high"
+      ],
+      "title": "ExpectedMoveRange",
+      "type": "object"
+    },
+    "GammaRegime": {
+      "enum": [
+        "positive",
+        "negative",
+        "neutral"
+      ],
+      "title": "GammaRegime",
+      "type": "string"
+    },
+    "GammaWindow": {
+      "enum": [
+        "0DTE",
+        "7D",
+        "30D",
+        "total"
+      ],
+      "title": "GammaWindow",
+      "type": "string"
+    },
+    "ImpliedMove": {
+      "properties": {
+        "sigma_multiple": {
+          "default": 1.0,
+          "title": "Sigma Multiple",
+          "type": "number"
+        },
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        },
+        "method": {
+          "default": "vix_30d_annualized",
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "low",
+        "high"
+      ],
+      "title": "ImpliedMove",
+      "type": "object"
+    },
+    "InstrumentLevels": {
+      "properties": {
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "spot": {
+          "title": "Spot",
+          "type": "number"
+        },
+        "spot_ts": {
+          "format": "date-time",
+          "title": "Spot Ts",
+          "type": "string"
+        },
+        "resistances": {
+          "items": {
+            "$ref": "#/$defs/PriceLevel"
+          },
+          "title": "Resistances",
+          "type": "array"
+        },
+        "supports": {
+          "items": {
+            "$ref": "#/$defs/PriceLevel"
+          },
+          "title": "Supports",
+          "type": "array"
+        },
+        "g_flip": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "G Flip"
+        },
+        "put_wall_major": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Put Wall Major"
+        },
+        "call_wall_major": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Call Wall Major"
+        },
+        "max_pain": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Pain"
+        },
+        "max_pain_expiry": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Pain Expiry"
+        },
+        "call_open_interest": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Call Open Interest"
+        },
+        "put_open_interest": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Put Open Interest"
+        },
+        "options_source_timestamp": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Options Source Timestamp"
+        },
+        "options_fetched_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Options Fetched At"
+        },
+        "options_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Options Source"
+        },
+        "expected_move_1sigma": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Move 1Sigma"
+        },
+        "prior_close": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prior Close"
+        },
+        "change_1d_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Change 1D Pct"
+        }
+      },
+      "required": [
+        "symbol",
+        "spot",
+        "spot_ts"
+      ],
+      "title": "InstrumentLevels",
+      "type": "object"
+    },
+    "LiquidityRegime": {
+      "enum": [
+        "high",
+        "normal",
+        "low",
+        "illiquid"
+      ],
+      "title": "LiquidityRegime",
+      "type": "string"
+    },
+    "MacroEvent": {
+      "properties": {
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/MacroEventType"
+        },
+        "impact": {
+          "$ref": "#/$defs/MacroImpact"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "consensus": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Consensus"
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "impact",
+        "name"
+      ],
+      "title": "MacroEvent",
+      "type": "object"
+    },
+    "MacroEventType": {
+      "enum": [
+        "macro",
+        "earnings",
+        "opex",
+        "vix_expiry",
+        "fomc",
+        "other"
+      ],
+      "title": "MacroEventType",
+      "type": "string"
+    },
+    "MacroImpact": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "MacroImpact",
+      "type": "string"
+    },
+    "MarketRegime": {
+      "properties": {
+        "gamma_regime": {
+          "$ref": "#/$defs/GammaRegime"
+        },
+        "gamma_window": {
+          "$ref": "#/$defs/GammaWindow",
+          "default": "total"
+        },
+        "vix": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vix"
+        },
+        "vix_percentile_1y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vix Percentile 1Y"
+        },
+        "vix_change_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vix Change Pct"
+        },
+        "vix_change_percentile_since_1990": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vix Change Percentile Since 1990"
+        },
+        "vix_sample_size_since_1990": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vix Sample Size Since 1990"
+        },
+        "vix_as_of_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vix As Of Date"
+        },
+        "vix_term_structure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VixTermStructure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "implied_move": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImpliedMove"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "correlation_regime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CorrelationRegime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "liquidity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LiquidityRegime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "normal"
+        }
+      },
+      "required": [
+        "gamma_regime"
+      ],
+      "title": "MarketRegime",
+      "type": "object"
+    },
+    "MasterLevel": {
+      "properties": {
+        "zone_label": {
+          "title": "Zone Label",
+          "type": "string"
+        },
+        "spx_zone": {
+          "title": "Spx Zone",
+          "type": "string"
+        },
+        "spy_equivalent": {
+          "title": "Spy Equivalent",
+          "type": "string"
+        },
+        "es_equivalent": {
+          "title": "Es Equivalent",
+          "type": "string"
+        },
+        "above_rules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Above Rules",
+          "type": "array"
+        },
+        "below_rules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Below Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "zone_label",
+        "spx_zone",
+        "spy_equivalent",
+        "es_equivalent"
+      ],
+      "title": "MasterLevel",
+      "type": "object"
+    },
+    "OverallHealthStatus": {
+      "enum": [
+        "ok",
+        "degraded",
+        "stale"
+      ],
+      "title": "OverallHealthStatus",
+      "type": "string"
+    },
+    "PreMarketInstrumentLevels": {
+      "properties": {
+        "spot": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spot"
+        },
+        "g_flip": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "G Flip"
+        },
+        "call_wall": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Call Wall"
+        },
+        "put_wall": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Put Wall"
+        },
+        "max_pain": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Pain"
+        },
+        "resistances": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Resistances",
+          "type": "array"
+        },
+        "supports": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Supports",
+          "type": "array"
+        }
+      },
+      "title": "PreMarketInstrumentLevels",
+      "type": "object"
+    },
+    "PreMarketMasterLevel": {
+      "properties": {
+        "price": {
+          "title": "Price",
+          "type": "number"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "support",
+            "resistance",
+            "pivot"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "explicit": {
+          "default": false,
+          "title": "Explicit",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "price",
+        "label",
+        "side"
+      ],
+      "title": "PreMarketMasterLevel",
+      "type": "object"
+    },
+    "PriceLevel": {
+      "properties": {
+        "price": {
+          "title": "Price",
+          "type": "number"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "strength": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Strength",
+          "type": "integer"
+        },
+        "expiry": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expiry"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "greeks": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Greeks"
+        }
+      },
+      "required": [
+        "price",
+        "type",
+        "source",
+        "ts",
+        "strength"
+      ],
+      "title": "PriceLevel",
+      "type": "object"
+    },
+    "Scenario": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "probability": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Probability"
+        },
+        "probability_label": {
+          "title": "Probability Label",
+          "type": "string"
+        },
+        "probability_source": {
+          "$ref": "#/$defs/ScenarioProbabilitySource",
+          "default": "subjective_v0"
+        },
+        "sample_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sample Size"
+        },
+        "trigger": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Trigger",
+          "type": "array"
+        },
+        "invalidation": {
+          "title": "Invalidation",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "entry": {
+          "title": "Entry",
+          "type": "string"
+        },
+        "stop": {
+          "title": "Stop",
+          "type": "string"
+        },
+        "rr": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rr"
+        },
+        "horizon": {
+          "$ref": "#/$defs/ScenarioHorizon",
+          "default": "intradia"
+        },
+        "size": {
+          "$ref": "#/$defs/ScenarioSize",
+          "default": "normal"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "probability_label",
+        "trigger",
+        "invalidation",
+        "targets",
+        "entry",
+        "stop"
+      ],
+      "title": "Scenario",
+      "type": "object"
+    },
+    "ScenarioHorizon": {
+      "enum": [
+        "intradia",
+        "1d",
+        "1w"
+      ],
+      "title": "ScenarioHorizon",
+      "type": "string"
+    },
+    "ScenarioProbabilitySource": {
+      "enum": [
+        "subjective_v0",
+        "analog_base_rate",
+        "calibrated_model"
+      ],
+      "title": "ScenarioProbabilitySource",
+      "type": "string"
+    },
+    "ScenarioSize": {
+      "enum": [
+        "minimo",
+        "bajo",
+        "normal",
+        "alto"
+      ],
+      "title": "ScenarioSize",
+      "type": "string"
+    },
+    "SessionType": {
+      "enum": [
+        "premarket",
+        "close_preview",
+        "intraday",
+        "postclose"
+      ],
+      "title": "SessionType",
+      "type": "string"
+    },
+    "SourceHealth": {
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "last_update": {
+          "format": "date-time",
+          "title": "Last Update",
+          "type": "string"
+        },
+        "age_seconds": {
+          "title": "Age Seconds",
+          "type": "number"
+        },
+        "status": {
+          "$ref": "#/$defs/SourceStatus"
+        }
+      },
+      "required": [
+        "source",
+        "last_update",
+        "age_seconds",
+        "status"
+      ],
+      "title": "SourceHealth",
+      "type": "object"
+    },
+    "SourceStatus": {
+      "enum": [
+        "ok",
+        "delayed",
+        "down"
+      ],
+      "title": "SourceStatus",
+      "type": "string"
+    },
+    "VixChange": {
+      "properties": {
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "points",
+            "percent"
+          ],
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "title": "VixChange",
+      "type": "object"
+    },
+    "VixTermStructure": {
+      "enum": [
+        "contango",
+        "backwardation",
+        "flat"
+      ],
+      "title": "VixTermStructure",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "default": "0.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "report_id": {
+      "title": "Report Id",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "session": {
+      "$ref": "#/$defs/SessionType"
+    },
+    "data_health": {
+      "$ref": "#/$defs/DataHealth"
+    },
+    "regime": {
+      "$ref": "#/$defs/MarketRegime"
+    },
+    "bias": {
+      "$ref": "#/$defs/BiasSummary"
+    },
+    "yesterday_close": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Yesterday Close"
+    },
+    "overnight_high": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Overnight High"
+    },
+    "overnight_low": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Overnight Low"
+    },
+    "vix_level": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Vix Level"
+    },
+    "vix_change": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VixChange"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "mnq_basis": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mnq Basis"
+    },
+    "expected_move_range": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ExpectedMoveRange"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "pre_market_instruments": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PreMarketInstrumentLevels"
+      },
+      "title": "Pre Market Instruments",
+      "type": "object"
+    },
+    "instruments": {
+      "additionalProperties": {
+        "$ref": "#/$defs/InstrumentLevels"
+      },
+      "title": "Instruments",
+      "type": "object"
+    },
+    "scenarios": {
+      "items": {
+        "$ref": "#/$defs/Scenario"
+      },
+      "title": "Scenarios",
+      "type": "array"
+    },
+    "analogs": {
+      "items": {
+        "$ref": "#/$defs/AnalogGroup"
+      },
+      "title": "Analogs",
+      "type": "array"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/MacroEvent"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "basis_data": {
+      "additionalProperties": {
+        "$ref": "#/$defs/BasisQuote"
+      },
+      "title": "Basis Data",
+      "type": "object"
+    },
+    "master_level": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MasterLevel"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "pre_market_master_level": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PreMarketMasterLevel"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "diff_from_previous_report_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diff From Previous Report Id"
+    }
+  },
+  "required": [
+    "report_id",
+    "generated_at",
+    "session",
+    "data_health",
+    "regime",
+    "bias"
+  ],
+  "title": "BriefingContext",
+  "type": "object"
+}

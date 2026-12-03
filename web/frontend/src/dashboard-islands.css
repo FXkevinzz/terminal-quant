@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+:host {
+  display: block;
+  color-scheme: dark;
+  color: #f4f4f5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}

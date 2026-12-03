@@ -1,0 +1,38 @@
+# Risk Flags Definition
+# Enums: impact: low < medium < high
+
+risk_flags:
+  size_minimo:
+    condition: "vix > 25 and gamma_regime == 'negative'"
+    action: "size = 'minimo'"
+    description: "VIX elevado y gamma corta aumentan la volatilidad realizada y el riesgo de gap intradiario."
+
+  no_overnight:
+    condition: "weekend_risk or event_risk"
+    action: "cerrar antes del cierre"
+    description: "Riesgo no compensado de gap entre sesiones por fin de semana o eventos de alto impacto."
+
+  no_fade:
+    condition: "abs(spot - g_flip) < 0.5 * implied_move_1sigma"
+    action: "no operar contra tendencia en medio del rango"
+    description: "El spot opera cerca del punto de inflexión de gamma; latigazos frecuentes sin tendencia limpia."
+
+  event_risk:
+    condition: "any_event_within(hours=4) and impact >= 'high'"
+    action: "reducir exposicion o pausar entradas"
+    description: "Evento macroeconómico o corporativo de alto impacto programado dentro de las próximas 4 horas."
+
+  data_stale:
+    condition: "any_source_age > max_age[source]"
+    action: "marcar briefing como degraded o stale; excluir niveles obsoletos"
+    description: "Una o más fuentes de datos superan su ventana de validez máxima."
+
+  weekend_risk:
+    condition: "(is_friday or next_trading_day_gap_days > 1) and session != 'postclose'"
+    action: "prohibir posiciones swing abiertas al cierre"
+    description: "Cierre semanal o previo a feriado prolongado."
+
+  opex_gamma_pin:
+    condition: "opex_within(days=1) and gamma_regime == 'positive'"
+    action: "esperar contracción de rango hacia strikes con mayor open interest / Call Wall / Put Wall"
+    description: "Vencimiento mensual o trimestral de opciones con dealers en gamma positiva sujetando el precio."

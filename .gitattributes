@@ -1,0 +1,11 @@
+# Normalize line endings: LF in the repo and working tree (Docker/CI run on Linux).
+* text=auto eol=lf
+
+# Windows scripts need CRLF to run correctly.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets
+*.png binary
+*.db binary
+*.duckdb binary

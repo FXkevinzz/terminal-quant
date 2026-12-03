@@ -1,0 +1,13 @@
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.git/
+.env
+.env.*
+data/
+web/frontend/node_modules/
+web/frontend/dist/
+web/frontend/dist-islands/
+web/frontend/.vite/

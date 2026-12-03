@@ -1,0 +1,490 @@
+# Registro de hipótesis (preregistro).
+#
+# Regla: cada hipótesis se escribe aquí, con sus reglas y criterios de éxito,
+# ANTES de medirla. Lo que no esté aquí no se puede presentar como hallazgo.
+# Los resultados se añaden debajo de cada hipótesis sin modificar sus reglas.
+#
+# División de datos (fijada el 2026-11-28):
+#   desarrollo: sesiones con fecha < 2026-06-01  (2024-08-12 -> 2026-05-31)
+#   reserva:    sesiones con fecha >= 2026-06-01 (2026-06-01 -> 2026-11-27)
+#   La reserva se evalúa UNA sola vez por hipótesis, y solo si supera desarrollo.
+#   forward:    datos posteriores al 2026-11-28 (validación limpia definitiva).
+
+split:
+  development_end: "2026-06-01"
+  holdout_start: "2026-06-01"
+  forward_start: "2026-11-30"
+
+defaults:
+  bars: "15 min, serie continua ATAS ajustada por roll (atas_bars, 900 s)"
+  entry: "apertura de la vela siguiente al cierre de la vela que dispara el evento"
+  costs: "1 tick de slippage por lado + 2,25 $ de comisión por lado (CostModel por defecto)"
+  overlap: "sin solapamiento: tras un evento, el siguiente solo cuenta cuando termina el anterior"
+  statistics: "media neta en pb, IC bootstrap 95 %, t-test, q de Benjamini-Hochberg sobre TODAS las celdas de la familia"
+  success_development: "q <= 0,05, media neta > 0 y al menos 60 eventos en la celda"
+  success_holdout: "mismo signo, p < 0,05 (una cola) y Sharpe probabilístico > 0,95 en la reserva"
+
+hypotheses:
+  - id: H1
+    registered: "2026-11-28"
+    status: "contaminada"
+    title: "Ruptura del extremo de la sesión anterior: continuación"
+    origin: >
+      El estudio de reacción a niveles (2 años, 15 min) mostró que el mínimo de la
+      sesión anterior de NQ se rompe más que el azar (q = 0,04). Ese estudio usó TODO
+      el histórico, incluida la reserva: H1 no tiene datos limpios dentro del
+      histórico. Su validación válida es el forward test.
+    event: >
+      Primera vela de 15 min de la sesión Globex que CIERRA por debajo del mínimo
+      (o por encima del máximo) de la sesión anterior en al menos 0,02 %, habiendo
+      abierto la sesión por encima (por debajo) de ese nivel.
+    direction: "continuación: corto en ruptura del mínimo, largo en ruptura del máximo"
+    exits_bars: [4, 8]  # 1 h y 2 h
+    symbols: [NQ, ES]
+    cells: "2 símbolos x 2 lados x 2 salidas = 8 celdas"
+
+  - id: H2
+    registered: "2026-11-28"
+    status: "registrada"
+    title: "H1 condicionada al contexto"
+    origin: "Nueva: ninguna de estas condiciones se ha mirado todavía. Reserva limpia."
+    event: "el mismo de H1"
+    conditions:
+      volatility_regime: >
+        terciles del percentil de la volatilidad prevista por HAR-RV para esa sesión
+        (previsión fuera de muestra, frente a las 250 anteriores): baja / media / alta
+      session_segment: "RTH (09:30-16:00 NY) frente a fuera de RTH"
+      prior_trend: >
+        retorno de las 2 velas previas al evento a favor o en contra de la ruptura
+    exits_bars: [4]
+    symbols: [NQ, ES]
+    cells: "2 símbolos x 2 lados x (3 + 2 + 2) condiciones = 28 celdas"
+    note: "El régimen gamma no se puede condicionar aún: no hay histórico de GEX fiable."
+
+  - id: H3
+    registered: "2026-11-28"
+    status: "registrada"
+    title: "Order flow en velas de 15 min predice el retorno siguiente"
+    origin: "Nueva. Ninguna de estas variables se ha medido antes. Reserva global limpia."
+    data: "atas_bars 900 s (ES, NQ), ago-2024 -> nov-2026; desarrollo < 2026-06-01, reserva después"
+    features:
+      imbalance_1: "delta / volumen de la vela"
+      imbalance_w: "suma de delta / suma de volumen de las últimas 4 velas"
+      divergence: "|imbalance_w| si su signo es contrario al retorno de esas 4 velas, con el signo del desequilibrio; 0 si coinciden"
+      exhaustion: "(2*delta - delta_max - delta_min) / volumen: >0 si la vela cerró cerca de su delta máximo"
+      signed_volume_surge: "signo del retorno de la vela * log(volumen / mediana de las 96 velas previas)"
+    standardization: "z-score con media y desviación de las 500 velas previas (sin mirar el futuro)"
+    horizons_bars: [1, 2, 4]  # 15, 30 y 60 min
+    target: "log-retorno desde la apertura de la vela siguiente hasta el cierre del horizonte"
+    tests:
+      statistical: "pendiente de la regresión retorno ~ variable con errores Newey-West (lag = horizonte); q de BH <= 0,05 sobre las 30 celdas"
+      economic: "operar en la dirección de la variable cuando |z| > 1,5, sin solapamiento, neto de costes: media > 0 con p < 0,05"
+    success_development: "ambos tests en desarrollo"
+    success_holdout: "mismo signo de la pendiente y estrategia neta con p < 0,05 (una cola) en la reserva"
+    cells: "5 variables x 3 horizontes x 2 símbolos = 30 celdas"
+
+  - id: H4
+    registered: "2026-11-28"
+    status: "registrada"
+    title: "Order flow en velas de 1 min predice el retorno a 5/15/30 min"
+    origin: >
+      Nueva. Las velas de 1 min solo existen desde el 20-sep-2026, dentro de la reserva
+      global; por eso H4 usa su propia división y se declara: desarrollo 20-sep -> 31-oct,
+      reserva 1-nov -> 27-nov, y forward test desde el 30-nov.
+    data: "atas_bars 60 s (ES, NQ)"
+    features: "las mismas de H3, con ventana de 5 velas y mediana de volumen de 60 velas"
+    standardization: "z-score con las 500 velas previas"
+    horizons_bars: [5, 15, 30]
+    tests: "los mismos de H3"
+    cells: "5 variables x 3 horizontes x 2 símbolos = 30 celdas"
+
+  - id: H5
+    registered: "2026-11-28"
+    status: "contaminada"
+    title: "Reglas de gestión de tus operaciones (ES/MES)"
+    origin: >
+      Las reglas salen del análisis de tu propio diario (MAE de ganadoras <= 12,75 pts;
+      9 de 17 perdedoras estuvieron +6 pts a favor; perseguir caídas perdió). Probarlas
+      sobre esas mismas operaciones está contaminado: sirve para ver si tienen sentido.
+      La validación válida es con operaciones nuevas (forward) desde el 2026-11-30.
+    data: "tus operaciones cerradas de ES/MES del diario de ATAS + velas de 1 min de ATAS"
+    simulation: >
+      Se recorre cada operación minuto a minuto desde el minuto siguiente a la entrada
+      hasta su salida real. Una regla solo puede cerrar antes (nunca alarga la operación).
+      Si en un mismo minuto se alcanzan dos niveles, se calcula el caso pesimista y el
+      optimista (cota inferior y superior). Salida por stop con 1 tick de deslizamiento.
+    rules:
+      R1: "break-even: tras +6 pts a favor, el stop pasa al precio de entrada"
+      R2: "stop fijo a 10 pts"
+      R3: "R1 + R2"
+      R4: "break-even tras +4 pts (variante más agresiva de R1)"
+      R5: "no perseguir: no abrir cortos si las 30 velas de 1 min previas fueron bajistas (ni largos si fueron alcistas)"
+    control: "las mismas reglas aplicadas a entradas aleatorias en las velas de 1 min (deben dar esperanza ~0)"
+    metrics: "cambio de P&L por operación frente al real (IC bootstrap emparejado), y probabilidad de pasar/quemar la cuenta de fondeo (Monte Carlo)"
+    success_forward: "con al menos 30 operaciones nuevas, la regla mejora el P&L por operación con p < 0,05 (emparejado, una cola)"
+
+  - id: H6
+    registered: "2026-11-28"
+    status: "registrada (forward: no hay datos todavía)"
+    title: "El régimen gamma de cierre predice la volatilidad de la sesión siguiente (ES)"
+    origin: >
+      La tesis GEX dice que con gamma negativa los dealers cubren a favor del
+      movimiento (más rango) y con gamma positiva en contra (menos rango). Lo útil no
+      es si el régimen se correlaciona con la volatilidad (la volatilidad reciente ya
+      lo explica), sino si añade información a la previsión HAR-RV, que ya gana a
+      EWMA y GARCH. No existe historial GEX fiable (el antiguo de NQ quedó en
+      cuarentena): se mide sólo hacia delante, con datos grabados desde hoy.
+    data: >
+      Instantánea diaria de la cadena de ES (Options Board de ATAS) tomada por el
+      mantenimiento después del cierre (snapshot_kind = daily) y velas de 15 min de la
+      serie continua. Se recalcula todo desde la cadena bruta (atas_option_chain).
+    variables:
+      regime: "negativo si el futuro está por debajo del gamma flip del cierre del día D"
+      robust_only: "análisis secundario: sólo días con regime_confidence = robust"
+      target: "log(RV_{D+1} / previsión HAR-RV_{D+1}), RV = suma de rendimientos 15 min al cuadrado"
+    test_primary: >
+      Diferencia de medias del target (negativo - positivo) > 0, Welch una cola,
+      alfa = 0,05. Equivale a un HAR-X con dummy de régimen.
+    test_secondary:
+      - "lo mismo con el rango high-low de D+1 en unidades del movimiento esperado de sesión"
+      - "lo mismo sólo con días de régimen robusto"
+    minimum_sample: "60 sesiones con instantánea y al menos 15 en cada régimen; antes no se evalúa"
+    success: >
+      Primario significativo y el efecto en el mismo signo en ambos secundarios. Con
+      éxito, el régimen entra como regresor en la previsión de volatilidad y en el
+      tamaño de posición; sin éxito, el GEX se muestra sólo como contexto.
+    holdout: "no aplica: todos los datos son posteriores al registro"
+
+  - id: H7
+    registered: "2026-11-30"
+    status: "registrada"
+    title: "Las 6 estrategias cuant clásicas en ES/NQ con sus parámetros de manual"
+    origin: >
+      Momentum, reversión a la media, seguimiento de tendencia, pairs, breakout y
+      market making (Avellaneda-Stoikov). Se prueban con los parámetros de libro, sin
+      optimizar: optimizar sobre los mismos datos fabricaría un edge. Se registran
+      9 celdas (S1-S4 x ES/NQ + S5) y se corrige por pruebas múltiples.
+    data: >
+      Serie continua retroajustada de 15 min de ES y NQ (ATAS, desde ago-2024) y
+      sesiones diarias construidas desde ella. Desarrollo < 2026-06-01; reserva
+      2026-06-01 .. 2026-11-27 (bloqueada: sólo se mira para celdas que aprueben).
+    strategies:
+      S1_momentum: "diario: posición de la sesión D+1 = signo(C[D-1]/C[D-21] - 1) (20 sesiones saltando 1, análogo del 12-1 mensual)"
+      S2_mean_reversion: "15 min: z = (P - MA20)/sd20; entra en contra si |z| >= 2; sale cuando z cruza 0"
+      S3_trend: "15 min: posición = signo(MA15 - MA50), siempre en mercado"
+      S4_breakout: "15 min: largo si cierre > máximo de los 20 máximos previos, corto si < mínimo de los 20 mínimos previos; se mantiene hasta la señal contraria"
+      S5_pairs: "15 min: s = ln ES - beta ln NQ, beta OLS móvil de 400 velas (sin mirar delante); z de s en 400 velas; entra en +-2, sale en 0"
+      S6_market_making: >
+        Avellaneda-Stoikov: r = s - q*gamma*sigma^2*(T-t); spread = gamma*sigma^2*(T-t) + (2/gamma) ln(1+gamma/k).
+        Sólo simulación teórica (fills probabilísticos lambda = A exp(-k delta)): con velas OHLC no
+        se puede saber la posición en la cola, así que no entra en la inferencia.
+    execution: >
+      Señal al cierre de la vela t, ejecutada a ese cierre más 1 tick de deslizamiento y
+      2,25 $ de comisión por lado y por cambio de posición (en pairs, en ambas patas).
+      Un contrato. Se mantiene la posición entre sesiones (incluye riesgo de gap).
+    test: >
+      P&L neto diario (suma por sesión) en puntos básicos del nominal. Media > 0 con
+      t de Newey-West (5 rezagos), q de Benjamini-Hochberg sobre las 9 celdas y
+      Deflated Sharpe Ratio (9 pruebas) > 0,95.
+    success: >
+      Una celda aprueba en desarrollo si media neta > 0, q < 0,05 y DSR > 0,95. Sólo
+      entonces se mira la reserva, donde debe repetir el signo con p < 0,10 (una cola).
+    reported_also: "resultado bruto (antes de costes), Sharpe anual, PSR, drawdown, rotación y operaciones"
+
+  - id: H8
+    registered: "2026-12-01"
+    status: "registrada"
+    title: "Setups de teoría de subasta (Volume Profile) para day trading en ES/NQ"
+    origin: >
+      Pedido del trader: señales de day trading/scalping con Volume Profile y AMT. Un
+      estudio previo (niveles) mostró que POC/VAH/VAL no rebotan más que un placebo; H8
+      pregunta otra cosa: si los setups completos (entrada, stop y objetivo de manual)
+      tienen esperanza positiva neta de costes. Parámetros de manual, sin optimizar.
+    data: >
+      Velas de 15 min de la serie continua de ATAS (ES y NQ, ago-2024 a hoy) con volumen.
+      Perfil de cada sesión regular (09:30-16:00 NY): el volumen de cada vela se reparte
+      por igual en su rango con celdas de 1 punto; POC = celda de más volumen; área de
+      valor = 70 % del volumen alrededor del POC. IB = primera hora (09:30-10:30).
+      Desarrollo < 2026-06-01; reserva 2026-06-01 .. 2026-11-27 (sólo para celdas que aprueben).
+    setups:
+      A1_regla_80: >
+        Apertura (09:30) fuera del valor del día anterior; dos cierres seguidos de 15 min
+        dentro del valor -> operar hacia el lado opuesto del valor (objetivo = VAL o VAH
+        opuesto). Stop = extremo de la sesión hasta la señal +-1 tick. Una por día.
+      A2_rechazo_borde_valor: >
+        De 10:30 a 15:00, una vela de 15 min supera el VAH (VAL) del día anterior pero
+        cierra de vuelta dentro del valor -> vender (comprar) en la apertura siguiente;
+        objetivo = POC anterior; stop = máximo (mínimo) de esa vela +-1 tick. Una por lado y día.
+      A3_ruptura_IB: >
+        Después de 10:30, primer cierre de 15 min fuera del IB -> a favor de la ruptura;
+        stop = mitad del IB; objetivo = 1 rango de IB más allá del borde roto. Una por día.
+      A4_ruptura_fallida_IB: >
+        Después de 10:30, vela que supera el IB intrabarra pero cierra dentro sin cierre
+        previo fuera -> en contra; objetivo = mitad del IB; stop = extremo de esa vela +-1 tick.
+    execution: >
+      Entrada en la apertura de la vela siguiente a la señal; salida por stop, objetivo o
+      a las 16:00. Si stop y objetivo caen en la misma vela, se cuenta el stop
+      (conservador). Coste: 1 tick de deslizamiento + 2,25 $ de comisión por lado.
+    test: >
+      8 celdas (4 setups x ES/NQ). Resultado neto en puntos por operación; t de una cola
+      (media > 0), q de Benjamini-Hochberg sobre las 8, mínimo 30 operaciones.
+      Control: mismas horas y dirección aleatoria (esperanza ~ -costes).
+    success: >
+      Una celda aprueba si media neta > 0, q < 0,05 y >= 30 operaciones; sólo entonces se
+      mira la reserva, donde debe repetir el signo con p < 0,10. Las versiones de scalping
+      en 1 min no se evalúan aquí (sólo ~50 sesiones de 1 min): se registran hacia delante
+      en el diario de señales.
+
+  - id: H9
+    registered: "2026-12-01"
+    status: "registrada"
+    title: "VWAP y HVN (réplica del indicador HVN Profile @Nobel_Fx) para day trading/scalping"
+    origin: >
+      El trader usa el VWAP y el indicador HVN Profile @Nobel_Fx y siente que le ayudan.
+      Se prueba si setups definidos con ellos tienen esperanza neta positiva. El indicador
+      no expone sus niveles por MCP: se replican con su configuración leída de ATAS
+      (perfil por bloque de 30 min, 2 pasadas de suavizado, HVN >= 75 % del máximo del
+      bloque, clusters >= 5 ticks con huecos <= 3 ticks, POC de cada bloque prolongado
+      hasta que se toca). Réplica aproximada: el volumen de cada vela de 1 min se reparte
+      por igual en su rango (sin datos de clúster por precio).
+    definitions:
+      vwap: "VWAP de la sesión regular con precio típico (H+L+C)/3 ponderado por volumen; banda = VWAP +- 2 desviaciones típicas ponderadas por volumen"
+    setups:
+      V1_banda_2sd_a_vwap: >
+        15 min, 10:00-15:00: una vela cierra fuera de la banda de 2 sd y la siguiente cierra
+        de vuelta dentro -> en contra; objetivo = VWAP; stop = extremo de las dos velas +-1 tick.
+        Una por lado y día. Datos: 15 min, ago-2024 a hoy.
+      V2_pullback_vwap: >
+        15 min: si los 4 cierres del IB (09:30-10:30) están del mismo lado del VWAP, la primera
+        vela después de 10:30 que toca el VWAP y cierra de vuelta del lado de la tendencia ->
+        a favor; stop = extremo de esa vela +-1 tick; objetivo = máximo (mínimo) de la sesión
+        hasta la señal. Una por día. Datos: 15 min, ago-2024 a hoy.
+      N1_rechazo_hvn: >
+        1 min, 09:45-15:30: el precio llega a un cluster HVN no tocado de un bloque de 30 min
+        anterior (de las últimas 24 h) desde fuera y la vela de 1 min cierra de vuelta del lado
+        de llegada -> alejarse del cluster; stop = otro borde del cluster +-1 tick; objetivo =
+        1,5 veces el riesgo. Una por cluster. Datos: 1 min desde el 2026-09-20 (~50 sesiones).
+    execution: "como H8: entrada en la apertura de la vela siguiente, stop primero si coinciden, cierre a las 16:00, 1 tick + 2,25 $ por lado"
+    test: >
+      6 celdas (3 setups x ES/NQ). Media neta > 0, t de una cola, q de Benjamini-Hochberg
+      sobre las 6, mínimo 30 operaciones. V1/V2: desarrollo < 2026-06-01 y reserva hasta el
+      2026-11-27. N1 no tiene reserva (sólo ~50 sesiones de 1 min): con >= 30 operaciones y
+      q < 0,05 pasa a candidata y se confirma hacia delante en el diario de señales.
+
+  - id: H10
+    registered: "2026-12-03"
+    status: "registrada (forward: se acumula con el grabador de sesión)"
+    title: "¿El régimen de gamma de la cadena de ATAS anticipa cuánto y cómo se mueve el día?"
+    origin: >
+      El premercado y el semáforo usan la gamma (positiva = rotación, negativa = tendencia).
+      No está medido. Sólo hay datos de GEX desde que se graba la cadena (finales de
+      noviembre de 2026): no hay historia que mirar, así que es un estudio hacia delante.
+    data: >
+      Régimen y movimiento esperado de la sesión (expected_move_session) del primer
+      snapshot de cada día entre 09:30 y 10:00 NY en atas_gex_levels (grabador).
+      Rango, apertura y cierre de la sesión regular con las velas de 1 min de atas_bars.
+    metrics: >
+      ratio_rango = (máximo - mínimo) / (2 x movimiento esperado);
+      tendencia = |cierre - apertura| / (máximo - mínimo).
+    test: >
+      Por símbolo (ES, NQ) y métrica: Mann-Whitney de una cola, días de gamma positiva
+      tienen ratio_rango MENOR y tendencia MENOR que los de gamma negativa. BH sobre las
+      4 pruebas. Se evalúa cuando cada grupo tenga >= 20 días; antes sólo se describe.
+      Análisis principal con todos los días; los de régimen "ambiguo" se describen aparte.
+    success: >
+      Una celda aprueba con q < 0,05 y >= 20 días por grupo. Si no aprueba, el régimen se
+      deja como contexto descriptivo y se quita el texto "frena / acelera" del semáforo.
+
+  - id: H11
+    registered: "2026-12-03"
+    status: "registrada"
+    title: "¿Las zonas donde coinciden varias familias de niveles frenan más que las de una sola?"
+    origin: >
+      La escalera de niveles puntúa cada zona por familias que coinciden (●●○). Un
+      estudio previo mostró que POC/VAH/VAL sueltos no frenan más que un placebo; H11
+      pregunta si la coincidencia sí añade algo.
+    data: >
+      Velas de 15 min de la sesión regular (ago-2024 a hoy). Niveles conocidos en la
+      apertura: máx./mín. del día anterior y de la noche (estructura), POC/VAH/VAL del día
+      anterior (volumen); IB alto/bajo a partir de las 10:30 (estructura). Las familias
+      opciones y VWAP no tienen historia: quedan fuera (máximo 2 familias). Zonas = niveles
+      a menos de 2 pts (ES) / 8 pts (NQ), encadenados, igual que en vivo.
+    test: >
+      Toque = la vela anterior cerró a más de 0,02 % de la zona y la vela la alcanza.
+      Rebote = el precio se aleja 0,10 % de la zona hacia el lado del que vino antes de
+      atravesarla 0,10 %; horizonte 8 velas (2 h); 4 velas de enfriamiento; una vela que
+      toca ambos umbrales se excluye (ambigua). Placebo: la misma zona desplazada
+      +-0,15/0,30/0,45/0,60 %. Por símbolo: tasa de rebote de zonas de 2 familias frente
+      a (a) su placebo y (b) zonas de 1 familia; Fisher de una cola; BH sobre las 4.
+      Desarrollo < 2026-06-01; reserva 2026-06-01 .. 2026-11-27 sólo si aprueba.
+    success: >
+      Aprueba con q < 0,05, >= 30 toques resueltos, y en la reserva repite el signo con
+      p < 0,10. Si no aprueba, los puntos ●●○ se presentan como recuento, no como fuerza.
+
+  - id: H12
+    registered: "2026-12-03"
+    status: "registrada"
+    title: "Contexto diario público (GEX de SPX y curva del VIX) frente a cómo se mueve el día en ES/NQ"
+    origin: >
+      H10 (gamma de la cadena de ATAS) sólo se puede medir hacia delante. Con datos públicos
+      con historia se hace la misma pregunta hoy: ¿la gamma de los dealers y la forma de la
+      curva del VIX, conocidas al cierre anterior, dicen cuánto y cómo se moverá la sesión?
+    data: >
+      daily_context: GEX y DIX de SPX (SqueezeMetrics) y cierres de VIX, VIX9D y VIX3M (CBOE),
+      siempre del último día ANTERIOR a la sesión. Sesión regular de ES y NQ con las velas de
+      15 min de ATAS (ago-2024 a hoy).
+    metrics: >
+      movimiento implícito = apertura x VIX / 100 / raíz(252);
+      ratio_rango = (máximo - mínimo) / movimiento implícito;
+      tendencia = |cierre - apertura| / (máximo - mínimo).
+    test: >
+      Terciles de cada predictor calculados SÓLO con los días de desarrollo. GEX: el tercio
+      alto tiene ratio_rango MENOR y tendencia MENOR que el tercio bajo. Curva (VIX9D / VIX):
+      el tercio alto (curva invertida en el corto plazo) tiene ratio_rango MAYOR que el bajo.
+      Mann-Whitney de una cola por símbolo: 6 celdas, BH. Mínimo 60 días por tercio.
+      Desarrollo < 2026-06-01; reserva 2026-06-01 .. 2026-11-27 con los mismos cortes,
+      sólo para las celdas que aprueben.
+    success: >
+      Una celda aprueba con q < 0,05 en desarrollo y el mismo signo con p < 0,10 en la
+      reserva. Lo que apruebe entra en el premercado como contexto de tamaño y tipo de día;
+      lo que no, no se muestra como predicción.
+
+  - id: H13
+    registered: "2026-12-03"
+    status: "registrada"
+    title: "Ventaja por resta: ¿en qué condiciones pierde el trader y cuánto ahorraría no operando en ellas?"
+    origin: >
+      Pedido del trader. En vez de buscar entradas nuevas, se buscan contextos de su propio
+      diario donde pierde, para dejar de operarlos. Antes de medir se corrigió un error de
+      importación (fills duplicados con y sin milisegundos).
+    data: >
+      Diario de ATAS (todas las cuentas, ES/NQ y micros). Unidad = DECISIÓN: entradas del
+      mismo instrumento y lado a menos de 10 s (otra cuenta del copiador o un segundo
+      contrato) son una sola decisión. Resultado normalizado a 1 micro: puntos x 5 $ (ES) o
+      x 2 $ (NQ), media de las copias. Contexto sólo con datos anteriores a la entrada.
+    rules: >
+      12 condiciones fijas: R-A fuera de la sesión regular; R-B primeros 15 min (09:30-09:45);
+      R-C persiguiendo (misma dirección que los últimos 30 min, = R5); R-D contra el delta de
+      los últimos 15 min; R-E contra el VWAP (largo bajo VWAP / corto sobre VWAP); R-F contra
+      el contexto (inclinación opuesta); R-G sin confluencia (0 familias en el precio);
+      R-H menos de 10 min después de una pérdida; R-I tercera decisión o más del día; R-J NQ;
+      R-K gamma negativa (cuando hay GEX grabado); R-L día de GEX SPX bajo (tercio bajo H12).
+    test: >
+      Por regla: media de las decisiones DENTRO menos media de las de FUERA; permutación de
+      una cola (10 000 barajados, semilla fija): ¿la diferencia es más negativa que por azar?
+      BH sobre las 12. Mínimo 8 decisiones dentro y 8 fuera. Se informa también el dinero
+      real (todas las cuentas) que habría ahorrado no operar dentro.
+    success: >
+      q < 0,10 -> regla CANDIDATA (no validada: es el mismo diario que la sugiere). Se valida
+      sólo hacia delante: decisiones desde el 2026-12-04, >= 30 dentro, media dentro < media
+      fuera con p < 0,05. Con q >= 0,10 es una observación, no una regla.
+
+# ---------------------------------------------------------------------------
+# Resultados (añadidos después de medir; las reglas de arriba no se cambiaron)
+# ---------------------------------------------------------------------------
+results:
+  - id: H1
+    evaluated: "2026-11-28"
+    period: "desarrollo"
+    events: {NQ: 490, ES: 484}
+    cells_passing: 0
+    summary: >
+      0 de 8 celdas superan desarrollo. Medias netas entre -3,1 y -0,1 pb, todas con
+      q = 0,97. Seguir la ruptura del extremo previo no gana tras costes. La reserva
+      no se abrió.
+    status_after: "rechazada en desarrollo"
+  - id: H2
+    evaluated: "2026-11-28"
+    period: "desarrollo"
+    cells_passing: 0
+    summary: >
+      0 de 28 celdas superan desarrollo (q >= 0,93). Las celdas con media positiva
+      (+5,3 pb NQ mínimo en volatilidad baja; +6,9 pb ES mínimo con tendencia en
+      contra) tienen 20-38 eventos e IC que incluyen el cero. La reserva no se abrió
+      y sigue limpia para hipótesis nuevas.
+    status_after: "rechazada en desarrollo"
+  - id: H3
+    evaluated: "2026-11-28"
+    period: "desarrollo"
+    observations: "~42.000 velas de 15 min por símbolo"
+    cells_passing: 0
+    summary: >
+      0 de 30 celdas superan desarrollo. IC entre -0,018 y +0,004; ningún q por debajo
+      de 0,96. Operar las señales fuertes (|z| > 1,5) pierde neto de costes en 29 de 30
+      celdas (entre -1,2 y +0,8 pb) y la dirección contraria tampoco gana. El delta
+      agregado de 15 min no anticipa el precio. La reserva no se abrió.
+    status_after: "rechazada en desarrollo"
+  - id: H4
+    evaluated: "2026-11-28"
+    period: "desarrollo (20-sep -> 31-oct)"
+    observations: "~41.000 velas de 1 min por símbolo"
+    cells_passing: 0
+    summary: >
+      0 de 30 celdas superan desarrollo (q >= 0,43). Único indicio: la divergencia
+      delta-precio de NQ a 5/15/30 min (IC +0,012 a +0,030, p sin corregir 0,03-0,09),
+      que no sobrevive a la corrección y pierde neta de costes. La reserva (noviembre)
+      no se abrió.
+    status_after: "rechazada en desarrollo"
+  - id: H7
+    evaluated: "2026-11-30"
+    period: "desarrollo 2024-08-12 .. 2026-06-01 (465 sesiones); reserva sin abrir"
+    summary: >
+      0 de 9 celdas aprueban. Netas por día: momentum ES +2,53 / NQ +5,18 bps; reversión
+      ES -4,60 / NQ -3,15; tendencia ES +0,70 / NQ +7,28; breakout ES -5,64 / NQ +6,47;
+      pairs +0,63. Mejor q BH 0,45; mejor DSR 0,39 (se exigía 0,95). Las celdas positivas
+      de NQ (Sharpe 0,67-0,90) quedan por debajo de comprar y mantener (ES 1,09, NQ 1,24):
+      lo que ganan es la deriva alcista, no la regla. S6 market making: con fill al tocar
+      el precio parece rentable (Sharpe 3-9); con fill sólo si se atraviesa 1 tick pierde
+      entre -28.000 y -270.000 $ en 50 sesiones: selección adversa.
+    status_after: "rechazadas; reserva bloqueada para todas"
+  - id: H8
+    evaluated: "2026-12-01"
+    period: "desarrollo 2024-08-12 .. 2026-06-01 (15 min); reserva sin abrir"
+    summary: >
+      0 de 8 celdas aprueban. A1 regla del 80 %: ES +1,24 pts/op (120 ops, acierto 61 %,
+      PF 1,17, p 0,26; control -0,79), NQ +4,16 (p 0,31, control +4,55). A2 rechazo en
+      VAH/VAL hacia el POC: ES -2,80 pts/op con t -3,32 (pierde de forma significativa),
+      NQ -1,33. A3 ruptura del IB: ES -0,02, NQ -2,18. A4 ruptura fallida del IB: ES -0,44,
+      NQ -2,25. Todas q >= 0,84.
+    status_after: "rechazadas; A1 queda como candidata a test forward en el diario de señales"
+  - id: H9
+    evaluated: "2026-12-01"
+    period: "V1/V2: desarrollo 15 min hasta 2026-06-01; N1: 1 min, 52 sesiones"
+    summary: >
+      0 de 6 celdas aprueban. V1 vuelta desde la banda 2 sd al VWAP: ES -1,78 pts/op con
+      t -4,24 (470 ops, acierto 36 %: pierde de forma significativa), NQ -2,88. V2 pullback
+      al VWAP en tendencia: ES -1,91 (t -2,07), NQ -5,10. N1 rechazo en HVN no tocado
+      (scalping 1 min): ES -0,53 (297 ops, acierto 38 %), NQ -0,71 (470 ops).
+    status_after: >
+      rechazadas como reglas de entrada mecánicas. VWAP y HVN se muestran como niveles de
+      contexto; las señales siguen registrándose hacia delante con su evidencia.
+
+  - id: H11
+    evaluated: "2026-12-03"
+    period: "desarrollo 2024-08-12 .. 2026-06-01 (446 sesiones de 15 min por símbolo); reserva 2026-06-01 .. 2026-11-27 (125 sesiones)"
+    summary: >
+      ES: zonas de 2 familias rebotan 57,0 % (314 toques resueltos) frente a 50,6 % de su
+      placebo (q 0,042) y 49,2 % de las zonas de 1 familia (q 0,020): aprueba en desarrollo.
+      En la reserva el tamaño se repite (56,6 % con 83 toques) pero sin significación
+      (p 0,39 frente a placebo, 54,2 %; p 0,28 frente a 1 familia, 52,6 %). NQ: 51,0 % frente
+      a placebo 47,9 % (q 0,17) y 1 familia 46,2 % (q 0,08): no aprueba.
+    status_after: >
+      No aprueba según la regla (la reserva no repite con p < 0,10). Señal débil en ES que
+      merece seguirse hacia delante; los puntos de la escalera se muestran como recuento,
+      no como fuerza probada.
+  - id: H12
+    evaluated: "2026-12-03"
+    period: "desarrollo 2024-08-12 .. 2026-06-01 (~435 sesiones, 145 por tercio); reserva 2026-06-01 .. 2026-11-27"
+    summary: >
+      GEX de SPX -> cuánto se mueve el día (rango / movimiento del VIX): ES tercio bajo 0,91
+      frente a alto 0,65 (q < 0,001); reserva 0,82 -> 0,74 (p 0,051): APRUEBA. NQ 1,14 -> 0,92
+      (q < 0,001); reserva 1,44 -> 1,30 (p 0,102): no repite por poco. GEX -> tendencia: no
+      aprueba (ES p 0,37, NQ p 0,24). Curva VIX9D / VIX -> cuánto se mueve: ES 0,65 -> 0,89 y
+      NQ 0,93 -> 1,14 (q < 0,001); reserva ES 0,75 -> 0,78 (p 0,098) y NQ 1,17 -> 1,44
+      (p 0,079): APRUEBAN. En la reserva los efectos son bastante más pequeños que en
+      desarrollo (salvo NQ curva).
+    status_after: >
+      Aprueban 3 celdas, con reserva justa (p 0,05-0,10): con GEX alto el día se mueve menos de
+      lo que marca el VIX y con la curva corta invertida se mueve más. Predicen el tamaño del
+      día, no la dirección ni el tipo (tendencia). Entran en el premercado como "rango típico"
+      condicionado; se siguen midiendo hacia delante.

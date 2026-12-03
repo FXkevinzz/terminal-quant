@@ -1,0 +1,65 @@
+app:
+  name: "Trading Quant Macro-Terminal"
+  version: "0.1.0"
+  timezone: "America/New_York"
+  locale: "es_ES"
+
+instruments:
+  indices:
+    - symbol: "SPX"
+      name: "S&P 500 Index"
+      tick_size: 0.01
+      future_equivalent: "ES"
+    - symbol: "NDX"
+      name: "Nasdaq-100 Index"
+      tick_size: 0.01
+      future_equivalent: "NQ"
+  etfs:
+    - symbol: "SPY"
+      name: "SPDR S&P 500 ETF Trust"
+      tick_size: 0.01
+      index_equivalent: "SPX"
+    - symbol: "QQQ"
+      name: "Invesco QQQ Trust"
+      tick_size: 0.01
+      index_equivalent: "NDX"
+  futures:
+    - symbol: "ES"
+      name: "E-mini S&P 500"
+      micro_equivalent: "MES"
+      multiplier: 50
+    - symbol: "NQ"
+      name: "E-mini Nasdaq-100"
+      micro_equivalent: "MNQ"
+      multiplier: 20
+    - symbol: "MES"
+      name: "Micro E-mini S&P 500"
+      multiplier: 5
+    - symbol: "MNQ"
+      name: "Micro E-mini Nasdaq-100"
+      multiplier: 2
+
+data_freshness_seconds:
+  gex_levels: 7200     # 2 hours
+  spot_prices: 900     # 15 minutes
+  macro: 86400         # 24 hours
+  manual_upload: 14400 # 4 hours
+
+validator_tolerances:
+  derived_price_pct: 0.0002  # ±0.02%
+  percentage_points: 0.05    # ±0.05 pp
+  basis_points: 0.5          # ±0.5 pb
+  exact_price_match_required: true
+
+bias_weights_v0:
+  gamma_regime: 30
+  distance_to_gflip: 20
+  vix_term_structure: 15
+  vix_percentile_change: 15
+  retail_flow: 10
+  macro_catalyst: 10
+
+risk_management:
+  max_daily_loss_r: 3.0
+  no_overnight_on_weekend: true
+  min_confluence_strength: 3

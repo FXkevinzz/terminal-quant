@@ -1,0 +1,87 @@
+# {{ title }} [MODO COMPACTO · {{ ctx.generated_at.strftime('%H:%M') }} UTC]
+
+### ⚡ Resumen Ejecutivo
+- **Sesgo:** **{{ ctx.bias.label.value | upper }}** (Score: {{ "%+d" | format(ctx.bias.score) }}/100 | Confianza: {{ ctx.bias.confidence }}% | `{{ ctx.bias.method.value }}`)
+- **Régimen:** Gamma **{{ ctx.regime.gamma_regime.value | upper }}**{% if ctx.regime.vix is not none %} | VIX {{ ctx.regime.vix | es_num(1) }}{% if ctx.regime.vix_change_pct %} ({{ ctx.regime.vix_change_pct | es_pct }}){% endif %}{% endif %}{% if ctx.regime.implied_move %} | Rango Implícito: {{ ctx.regime.implied_move.low | es_num }} – {{ ctx.regime.implied_move.high | es_num }}{% endif %}
+{% if ctx.bias.flags %}
+- **Flags Activos:** `{{ ctx.bias.flags | join('` · `') }}` | Sizing: **{% if 'size_minimo' in ctx.bias.flags %}MÍNIMO (0.25R){% elif 'size_bajo' in ctx.bias.flags %}BAJO (0.5R){% else %}NORMAL{% endif %}**
+{% endif %}
+
+---
+
+### 📰 Contexto
+{% if narrative_context %}
+{{ narrative_context }}
+{% else %}
+{% set spx = ctx.instruments.get('SPX') %}
+{% if spx and spx.prior_close %}
+→ SPX: cierre anterior {{ spx.prior_close | es_num }}, ahora ~{{ spx.spot | es_num }}{% if spx.change_1d_pct %} ({{ spx.change_1d_pct | es_pct }}){% endif %}.
+{% endif %}
+{% if ctx.regime.vix is not none %}
+→ VIX {{ ctx.regime.vix | es_num(1) }}{% if ctx.regime.vix_change_pct %} ({{ ctx.regime.vix_change_pct | es_pct }}){% endif %}{% if ctx.regime.vix_change_percentile_since_1990 %}, percentil histórico del cambio {{ ctx.regime.vix_change_percentile_since_1990 | es_pct(False, 1) }} desde 1990 (N={{ ctx.regime.vix_sample_size_since_1990 }}){% endif %}.
+{% endif %}
+{% for f in ctx.bias.factors %}{% if 'futures' in f.name or 'overnight' in f.name %}
+→ Overnight: {{ f.value }}.
+{% endif %}{% endfor %}
+{% if ctx.events %}
+→ Agenda clave: {% for ev in ctx.events %}{{ ev.name }} ({{ ev.ts.strftime('%H:%M ET') }}){% if not loop.last %} · {% endif %}{% endfor %}.
+{% endif %}
+{% endif %}
+
+---
+
+### 🔑 La Clave del Día
+{% if narrative_key_points %}
+{{ narrative_key_points }}
+{% else %}
+{% for sym, inst in ctx.instruments.items() %}
+→ {{ sym }} ~{{ inst.spot | es_num }}{% if inst.g_flip %} · G-Flip {{ inst.g_flip | es_num }} ({{ 'precio por encima' if inst.spot >= inst.g_flip else 'precio por debajo' }}){% endif %}{% if inst.call_wall_major %} · Call Wall {{ inst.call_wall_major | es_num }}{% endif %}{% if inst.put_wall_major %} · Put Wall {{ inst.put_wall_major | es_num }}{% endif %}{% if inst.max_pain %} · Max Pain {{ inst.max_pain | es_num }}{% endif %}.
+{% endfor %}
+{% if ctx.regime.implied_move %}
+→ Rango implícito ({{ ctx.regime.implied_move.sigma_multiple }}σ, método `{{ ctx.regime.implied_move.method }}`): {{ ctx.regime.implied_move.low | es_num }} – {{ ctx.regime.implied_move.high | es_num }}.
+{% endif %}
+{% endif %}
+
+{% if ctx.master_level %}
+---
+
+### 🎯 Nivel Maestro
+**{{ ctx.master_level.zone_label }}** (SPY {{ ctx.master_level.spy_equivalent }} · ES {{ ctx.master_level.es_equivalent }})
+{% for r in ctx.master_level.above_rules %}
+- **Alcista:** {{ r }}
+{% endfor %}
+{% for r in ctx.master_level.below_rules %}
+- **Bajista:** {{ r }}
+{% endfor %}
+{% endif %}
+
+{% if ctx.scenarios %}
+---
+
+### 📋 Escenarios Operativos
+{% for sc in ctx.scenarios %}
+- **{{ sc.id }} [{{ sc.name }}] ({{ sc.probability_label }}):**
+  - *Gatillo:* {{ sc.trigger | join('; ') }}
+  - *Objetivos:* {{ sc.targets | map('es_num') | join(' → ') }}
+  - *Entrada/Stop:* {{ sc.entry }} | Stop: {{ sc.stop }}
+{% endfor %}
+{% endif %}
+
+---
+
+### 🚦 Semáforo de Datos & Alertas
+- **Salud Global:** `{{ ctx.data_health.overall.value | upper }}`{% if ctx.data_health.per_source %} ({% for s in ctx.data_health.per_source %}{{ s.source }}: {{ s.status.value }}{% if not loop.last %} | {% endif %}{% endfor %}){% endif %}
+{% for a in alerts %}
+- ⚠️ {{ a }}
+{% endfor %}
+{% for w in ctx.warnings %}
+- ⚠️ {{ w }}
+{% endfor %}
+
+---
+<details>
+<summary><b>🔍 Desplegar Anexo Completo (Niveles por Instrumento, Factores de Sesgo y Checklist)</b></summary>
+
+{{ full_briefing_text }}
+
+</details>

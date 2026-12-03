@@ -1,0 +1,87 @@
+# PRE-MARKET · {{ ctx.generated_at.strftime('%Y-%m-%d %H:%M UTC') }}
+
+## Qué pasó ayer / Contexto
+{% if ctx.yesterday_close is not none %}- Cierre previo: **{{ ctx.yesterday_close | es_num }}**.{% else %}- Cierre previo: No informado en el texto pegado.{% endif %}
+{% if ctx.pre_market_instruments.get('SPX') and ctx.pre_market_instruments.get('SPX').spot is not none %}- SPX spot: **{{ ctx.pre_market_instruments.get('SPX').spot | es_num }}**.{% endif %}
+{% if ctx.overnight_high is not none and ctx.overnight_low is not none %}- Rango overnight: **{{ ctx.overnight_low | es_num }} – {{ ctx.overnight_high | es_num }}**.{% else %}- Rango overnight: No informado en el texto pegado.{% endif %}
+{% if ctx.vix_level is not none %}- VIX: **{{ ctx.vix_level | es_num }}**{% if ctx.vix_change %} (cambio: {{ ctx.vix_change.value | es_num }}{% if ctx.vix_change.unit == 'percent' %}%{% else %} puntos{% endif %}){% endif %}.{% else %}- VIX: No informado en el texto pegado.{% endif %}
+{% if ctx.expected_move_range %}- Movimiento esperado: **{{ ctx.expected_move_range.low | es_num }} – {{ ctx.expected_move_range.high | es_num }}**.{% endif %}
+> Render local determinista. No se envió el texto a un LLM.
+
+## La clave del día / Nivel Maestro
+{% if ctx.pre_market_master_level %}- **{{ ctx.pre_market_master_level.label }}:** {{ ctx.pre_market_master_level.price | es_num }} ({% if ctx.pre_market_master_level.side == 'support' %}soporte{% elif ctx.pre_market_master_level.side == 'resistance' %}resistencia{% else %}pivote{% endif %}){% if ctx.pre_market_master_level.explicit %} — extraído explícitamente del texto.{% else %} — nivel estructural más cercano al spot.{% endif %}{% else %}- Nivel Maestro: no disponible.{% endif %}
+{% for warning in ctx.warnings %}- Advertencia: {{ warning }}
+{% endfor %}
+
+## Subasta (AMT)
+{% if ctx.overnight_high is not none and ctx.overnight_low is not none %}- Balance overnight entre **{{ ctx.overnight_low | es_num }} y {{ ctx.overnight_high | es_num }}**.{% else %}- Rango overnight no informado; no se infiere una zona de balance.{% endif %}
+{% if ctx.expected_move_range %}- Rango esperado: **{{ ctx.expected_move_range.low | es_num }} – {{ ctx.expected_move_range.high | es_num }}**.{% else %}- Rango esperado: No informado.{% endif %}
+
+## NIVELES (R / S) para SPX, NDX, QQQ, SPY
+{% for symbol in ['SPX', 'NDX', 'QQQ', 'SPY'] %}
+### {{ symbol }}
+{% set instrument = ctx.pre_market_instruments.get(symbol) %}
+{% if instrument %}
+- Spot: {{ instrument.spot | es_num }}
+- **R:** {% if instrument.resistances %}{% for level in instrument.resistances %}{{ level | es_num }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}No informado{% endif %}
+- **S:** {% if instrument.supports %}{% for level in instrument.supports %}{{ level | es_num }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}No informado{% endif %}
+- G-Flip: {{ instrument.g_flip | es_num }} · Call Wall: {{ instrument.call_wall | es_num }} · Put Wall: {{ instrument.put_wall | es_num }}{% if instrument.max_pain is not none %} · Max Pain: {{ instrument.max_pain | es_num }}{% endif %}
+{% else %}
+- Sin niveles informados en el texto pegado.
+{% endif %}
+{% endfor %}
+
+## Confluencia Institucional (CME / CBOE)
+{% set cboe = institutional.get('cboe', {}) %}
+{% if cboe.available %}
+- **CBOE SPX · {{ cboe.expiry }}:** Max Pain **{{ cboe.max_pain | es_num }}** · OI Call **{{ cboe.call_open_interest | es_num }}** · OI Put **{{ cboe.put_open_interest | es_num }}**.
+- Fuente: {{ cboe.source }}{% if cboe.fetched_at %} · Capturado: {{ cboe.fetched_at }}{% endif %}{% if cboe.source_timestamp %} · Timestamp CBOE: {{ cboe.source_timestamp }}{% endif %}.
+{% if cboe.call_wall_confluence %}
+- **Call Wall del texto {{ ctx.pre_market_instruments.get('SPX').call_wall | es_num }} vs Max Pain CBOE {{ cboe.max_pain | es_num }}:** {{ cboe.call_wall_confluence.label }}{% if cboe.call_wall_confluence.difference_pct is not none %} ({{ "%.2f" | format(cboe.call_wall_confluence.difference_pct) }}%).{% endif %}
+{% else %}
+- Confluencia Call Wall–Max Pain: No calculable; falta uno de los niveles.
+{% endif %}
+{% if cboe.text_max_pain is not none %}
+{% if cboe.text_vs_cboe_max_pain %}
+{% if cboe.text_vs_cboe_max_pain.difference_pct is not none %}
+- **Max Pain texto {{ cboe.text_max_pain | es_num }} vs CBOE {{ cboe.max_pain | es_num }}:** {{ "%.2f" | format(cboe.text_vs_cboe_max_pain.difference_pct) }}% de diferencia ({{ cboe.text_vs_cboe_max_pain.status }}).
+{% if cboe.text_vs_cboe_max_pain.status == 'red' %}> ⚠️ Divergencia entre el Max Pain del texto y el de CBOE (≥0,8%).{% endif %}
+{% else %}
+- Max Pain texto vs CBOE: comparación no calculable.
+{% endif %}
+{% endif %}
+{% else %}
+- Max Pain del texto: No informado; se usa el valor CBOE para completar los niveles SPX.
+{% endif %}
+{% else %}
+- CBOE: No disponible; no se inventan Max Pain ni cifras de OI.
+{% endif %}
+{% for quote in institutional.get('basis_quotes', []) %}
+- **Basis {{ quote.pair }}:** {{ quote.future_symbol }} {{ quote.future_price | es_num }} − {{ quote.index_symbol }} {{ quote.index_price | es_num }} = **{{ quote.basis_value | es_num }}** puntos. Fuente: {{ quote.source }} · {{ quote.as_of }}.
+{% endfor %}
+{% if institutional.get('explicit_mnq_basis') is not none %}
+- Basis NQ − NDX indicado en el texto/request: **{{ institutional.get('explicit_mnq_basis') | es_num }}** puntos.
+{% endif %}
+{% for item in institutional.get('unavailable_basis', []) %}
+- **Basis {{ item.pair }}:** No disponible — {{ item.reason }}
+{% endfor %}
+
+## ESCENARIOS (A, B, C)
+{% for scenario in ctx.scenarios %}
+### {% if scenario.id == 'A' %}🅰️{% elif scenario.id == 'B' %}🅱️{% else %}🅲{% endif %} {{ scenario.id }} · {{ scenario.name }}
+- **Condición:** {{ scenario.trigger | join(' ') }}
+- **Objetivo:** {% if scenario.targets %}{{ scenario.targets | map('es_num') | join(' → ') }}{% else %}No informado; no se encontró un nivel objetivo en el texto.{% endif %}
+- **Invalidación:** {{ scenario.invalidation }}
+{% endfor %}
+
+## Para MNQ
+{% set ndx = ctx.pre_market_instruments.get('NDX') %}
+{% if ndx and ctx.mnq_basis is not none %}
+- Basis NQ − NDX: **{{ ctx.mnq_basis | es_num }}** puntos.
+- Spot MNQ equivalente: {{ (ndx.spot + ctx.mnq_basis) | es_num if ndx.spot is not none else 'No informado' }}.
+- G-Flip: {{ (ndx.g_flip + ctx.mnq_basis) | es_num if ndx.g_flip is not none else 'No informado' }} · Call Wall: {{ (ndx.call_wall + ctx.mnq_basis) | es_num if ndx.call_wall is not none else 'No informado' }} · Put Wall: {{ (ndx.put_wall + ctx.mnq_basis) | es_num if ndx.put_wall is not none else 'No informado' }}.
+- **R MNQ:** {% if ndx.resistances %}{% for level in ndx.resistances %}{{ (level + ctx.mnq_basis) | es_num }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}No informado{% endif %}
+- **S MNQ:** {% if ndx.supports %}{% for level in ndx.supports %}{{ (level + ctx.mnq_basis) | es_num }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}No informado{% endif %}
+{% else %}
+- Conversión no disponible: se requiere NDX y el basis NQ − NDX en el texto o en los datos recibidos.
+{% endif %}

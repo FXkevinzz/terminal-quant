@@ -1,0 +1,53 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Secrets & Environment variables
+.env
+*.local.env
+
+# Data & Databases (keep samples, ignore raw operational DBs and downloads)
+data/raw/*
+!data/raw/.gitkeep
+data/clean/*
+!data/clean/.gitkeep
+data/app.db
+*.db-journal
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# Python packaging / tooling
+*.egg-info/
+build/
+dist/
+.mypy_cache/
+.ruff_cache/
+
+# Logs & temporary files
+*.log
+logs/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS generated
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Node / Frontend (Fase 4)
+web/node_modules/
+web/dist/
+web/.next/
+web/frontend/node_modules/
+web/frontend/dist/
+web/frontend/dist-islands/
